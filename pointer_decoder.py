@@ -98,7 +98,8 @@ class ViARPointerDecoder(nn.Module):
                 + self.decoder_projection(decoder_state).unsqueeze(1)
             )
         ).squeeze(-1)
-        return scores
+        # Clip logits to [-10, 10]; masking is applied afterwards.
+        return 10.0 * torch.tanh(scores)
 
     @staticmethod
     def _make_mask(visited, demands, remaining_capacity, route_has_customer):
@@ -108,7 +109,7 @@ class ViARPointerDecoder(nn.Module):
         visited on the current route (avoids consecutive depot selections).
         """
         customer_mask = visited[:, 1:] | (
-            demands[:, 1:] > remaining_capacity.unsqueeze(1) + 1e-7
+            demands[:, 1:] > remaining_capacity.unsqueeze(1) + 1e-5
         )
 
         depot_mask = ~route_has_customer.unsqueeze(1)
